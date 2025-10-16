@@ -1,0 +1,386 @@
+# Product Requirements Document (PRD)
+## Market Basket Analysis - Association Rules Mining (3→2 Items)
+
+### 1. Project Overview
+
+**Purpose**: Perform comprehensive Market Basket Analysis on grocery transaction data to discover association rules where 3 items (antecedents) predict 2 items (consequents), with emphasis on rules having Lift > 1.2.
+
+**Base Repository**: [satishrath185/Market-Basket-Analysis](https://github.com/satishrath185/Market-Basket-Analysis)
+
+**Dataset**: `grocery_dataset.txt` - Grocery transaction data with binary encoding (0/1) for item purchases
+
+**Primary Objective**: Find meaningful association rules in the format `{Item1, Item2, Item3} → {Item4, Item5}` that indicate strong purchasing patterns.
+
+**Target Users**: 
+- Data Scientists analyzing retail patterns
+- Business analysts for product placement strategies
+- Retail managers for cross-selling recommendations
+
+---
+
+### 2. Functional Requirements
+
+#### 2.1 Data Loading and Processing
+- **Input File**: `grocery_dataset.txt`
+  - Format: Transaction-per-row with binary encoded items (0 = not purchased, 1 = purchased)
+  - Expected structure: Multiple columns representing different grocery items
+  - Each row represents one shopping basket/transaction
+
+- **Data Preprocessing**:
+  - Load data into Pandas DataFrame
+  - Verify data integrity (no nulls, correct binary encoding)
+  - Convert to appropriate format for Apriori algorithm
+  - Display data statistics (total transactions, total items, sparsity)
+
+#### 2.2 Association Rules Mining
+
+**Core Requirements**:
+1. **Antecedents**: Exactly 3 items (features/columns)
+2. **Consequents**: Exactly 2 items (features/columns)
+3. **Metric Calculations**: Support, Confidence, Lift, Conviction
+4. **Filtering Priority**: Emphasize rules with **Lift > 1.2**
+
+**Metrics to Calculate**:
+
+| Metric | Formula | Description | Target Value |
+|--------|---------|-------------|--------------|
+| **Support** | `freq(A∪B) / total_transactions` | Popularity of itemset | > 0.01 (1%) |
+| **Confidence** | `support(A∪B) / support(A)` | Conditional probability | > 0.3 (30%) |
+| **Lift** | `confidence(A→B) / support(B)` | Strength of association | **> 1.2** (emphasis) |
+| **Conviction** | `(1 - support(B)) / (1 - confidence)` | Rule violation resistance | > 1.0 |
+
+**Algorithm**: Apriori algorithm using `mlxtend.frequent_patterns`
+
+#### 2.3 Results Output Format
+
+**Primary Output**: Pandas DataFrame with columns:
+- `antecedents`: Frozenset of 3 items
+- `consequents`: Frozenset of 2 items
+- `support`: Float (0-1)
+- `confidence`: Float (0-1)
+- `lift`: Float (≥ 0)
+- `conviction`: Float (≥ 0)
+- `antecedent_len`: Integer (must be 3)
+- `consequent_len`: Integer (must be 2)
+
+**Sorting Priority**:
+1. Primary: Lift (descending)
+2. Secondary: Confidence (descending)
+3. Tertiary: Support (descending)
+
+**Display Requirements**:
+- Top 20 rules with highest Lift
+- All rules with Lift > 1.2 (comprehensive table)
+- Rules categorized by product categories if applicable
+
+#### 2.4 Visualization Requirements
+
+Must generate and save the following visualizations:
+
+1. **Scatter Plot: Support vs Confidence**
+   - Color-coded by Lift intensity
+   - Highlight rules with Lift > 1.2
+   - Size proportional to Lift value
+   - Save as: `support_confidence_scatter.png`
+
+2. **Lift Distribution Histogram**
+   - Show distribution of Lift values
+   - Mark threshold at Lift = 1.2
+   - Display mean, median, and mode
+   - Save as: `lift_distribution.png`
+
+3. **Top 15 Rules Bar Chart**
+   - Horizontal bar chart of Lift values
+   - Sorted by Lift (descending)
+   - Annotated with confidence values
+   - Save as: `top_rules_lift.png`
+
+4. **Heatmap: Antecedents vs Consequents**
+   - Show strongest associations
+   - Color intensity based on Lift
+   - Top 20 rules only (for readability)
+   - Save as: `association_heatmap.png`
+
+5. **Network Graph (Optional but Recommended)**
+   - Nodes = Items
+   - Edges = Association rules
+   - Edge thickness = Lift strength
+   - Color = Confidence level
+   - Save as: `association_network.png`
+
+#### 2.5 Automated README Generation
+
+**README.md must include**:
+
+1. **Project Header**: Title, description, badges
+2. **Theory Section**: Brief explanation of Association Rules concepts
+3. **Dataset Description**: Statistics and structure
+4. **Methodology**: Apriori algorithm explanation
+5. **Results Section**:
+   - Embedded images (all visualizations)
+   - Top 10 rules table (markdown formatted)
+   - Summary statistics
+   - Key insights and interpretations
+6. **Installation Instructions**: Dependencies and setup
+7. **Usage Guide**: How to run the analysis
+8. **Interpretation Guide**: How to read the rules
+9. **Business Recommendations**: Based on top rules
+10. **References**: Links to theory and source repo
+
+**Auto-generation Requirements**:
+- Script must programmatically create/update README.md
+- Insert images using relative paths
+- Format tables using pandas `.to_markdown()`
+- Include timestamp of analysis
+- Add sections dynamically based on results
+
+---
+
+### 3. Technical Requirements
+
+#### 3.1 Technology Stack
+
+**Required Libraries**:
+```python
+pandas >= 1.3.0          # Data manipulation
+numpy >= 1.21.0          # Numerical computations
+matplotlib >= 3.4.0      # Plotting
+seaborn >= 0.11.0        # Statistical visualizations
+mlxtend >= 0.19.0        # Apriori and association rules
+networkx >= 2.6.0        # Network graph (optional)
+```
+
+**Python Version**: 3.8+
+
+**Environment**: Compatible with both Jupyter Notebook and Python scripts
+
+#### 3.2 Code Architecture
+
+Modular design with clear separation of concerns:
+
+```
+market-basket-analysis/
+├── data/
+│   └── grocery_dataset.txt          # Input dataset
+├── src/
+│   ├── data_loader.py                # Load and preprocess data
+│   ├── apriori_miner.py              # Apriori algorithm implementation
+│   ├── rules_filter.py               # Filter rules (3→2, Lift>1.2)
+│   ├── visualizer.py                 # Generate all plots
+│   └── readme_generator.py           # Auto-generate README.md
+├── results/
+│   ├── rules_dataframe.csv           # All discovered rules
+│   ├── rules_lift_gt_1.2.csv         # Filtered rules (Lift>1.2)
+│   ├── support_confidence_scatter.png
+│   ├── lift_distribution.png
+│   ├── top_rules_lift.png
+│   ├── association_heatmap.png
+│   └── association_network.png
+├── main.py                            # Entry point
+├── requirements.txt
+├── README.md                          # Auto-generated documentation
+└── PRD.md                             # This document
+```
+
+#### 3.3 Performance Requirements
+
+- **Execution Time**: < 5 minutes for full analysis
+- **Memory Usage**: < 2GB RAM
+- **Minimum Support Threshold**: 0.01 (adjustable)
+- **Minimum Confidence Threshold**: 0.3 (adjustable)
+- **Rule Generation**: Aim for 100-500 rules with 3→2 pattern
+
+---
+
+### 4. Analysis Workflow
+
+```
+Step 1: Load Data
+   ↓
+Step 2: Data Validation & Statistics
+   ↓
+Step 3: Apply Apriori (find frequent itemsets)
+   ↓
+Step 4: Generate Association Rules
+   ↓
+Step 5: Filter Rules (antecedents=3, consequents=2)
+   ↓
+Step 6: Calculate All Metrics
+   ↓
+Step 7: Filter by Lift > 1.2
+   ↓
+Step 8: Sort by Lift (descending)
+   ↓
+Step 9: Generate Visualizations
+   ↓
+Step 10: Export Results (CSV + Images)
+   ↓
+Step 11: Auto-generate README.md
+   ↓
+Step 12: Display Summary Report
+```
+
+---
+
+### 5. Success Criteria
+
+1. **Data Processing**:
+   - ✅ Successfully load grocery_dataset.txt
+   - ✅ No data integrity issues
+   - ✅ Proper binary encoding validation
+
+2. **Rule Discovery**:
+   - ✅ Find at least 50 rules with 3→2 pattern
+   - ✅ At least 20 rules with Lift > 1.2
+   - ✅ Rules are logically interpretable
+
+3. **Metrics Accuracy**:
+   - ✅ Support, Confidence, Lift calculations verified
+   - ✅ Results match mlxtend library output
+   - ✅ No mathematical errors in formulas
+
+4. **Visualizations**:
+   - ✅ All 5 plots generated successfully
+   - ✅ High resolution (300 DPI)
+   - ✅ Properly labeled axes and legends
+   - ✅ Embedded in README.md
+
+5. **Documentation**:
+   - ✅ README.md auto-generated with all sections
+   - ✅ Images display correctly in README
+   - ✅ Tables formatted properly
+   - ✅ Interpretation and insights included
+
+6. **Code Quality**:
+   - ✅ Modular structure (5 separate Python files)
+   - ✅ Comprehensive docstrings
+   - ✅ Error handling implemented
+   - ✅ PEP 8 compliant
+
+---
+
+### 6. Key Insights to Extract
+
+Based on the reference notebook, expected findings include:
+
+**Grocery Dataset Examples** (from reference):
+- `{other vegetables} → {root vegetables}`: Confidence 46%, Lift 2.24
+- Strong associations between complementary food items
+- Product placement recommendations
+
+**Analysis Goals**:
+1. **Product Bundling**: Which 3 items commonly bought together lead to purchasing 2 more items?
+2. **Cross-Selling**: What products should be recommended when customer has 3 items in cart?
+3. **Store Layout**: How to position products for maximum impulse purchases?
+4. **Inventory Management**: Which product combinations need coordinated stocking?
+5. **Marketing Campaigns**: Which product bundles to promote together?
+
+---
+
+### 7. Interpretation Guidelines
+
+**Lift Interpretation**:
+- **Lift = 1.0**: No association (independent events)
+- **Lift > 1.0**: Positive correlation (items bought together)
+- **Lift > 1.2**: **Strong positive correlation** (our focus)
+- **Lift > 2.0**: Very strong association
+- **Lift < 1.0**: Negative correlation (items rarely bought together)
+
+**Confidence Interpretation**:
+- **30-50%**: Weak but notable pattern
+- **50-70%**: Moderate predictive power
+- **70-90%**: Strong predictive power
+- **> 90%**: Very strong predictive power
+
+**Support Interpretation**:
+- **< 1%**: Rare combination (niche pattern)
+- **1-5%**: Uncommon but meaningful
+- **5-10%**: Common pattern
+- **> 10%**: Very frequent combination
+
+---
+
+### 8. Deliverables Checklist
+
+**Code Files**:
+- [ ] `data_loader.py` - Data loading and validation
+- [ ] `apriori_miner.py` - Apriori implementation
+- [ ] `rules_filter.py` - Rule filtering logic
+- [ ] `visualizer.py` - All visualization functions
+- [ ] `readme_generator.py` - README automation
+- [ ] `main.py` - Orchestration script
+
+**Output Files**:
+- [ ] `rules_dataframe.csv` - All rules
+- [ ] `rules_lift_gt_1.2.csv` - Filtered high-lift rules
+- [ ] `support_confidence_scatter.png`
+- [ ] `lift_distribution.png`
+- [ ] `top_rules_lift.png`
+- [ ] `association_heatmap.png`
+- [ ] `association_network.png` (optional)
+
+**Documentation**:
+- [ ] `README.md` - Auto-generated with all sections
+- [ ] `requirements.txt` - All dependencies
+- [ ] `PRD.md` - This document
+- [ ] `Tasks.json` - Implementation tasks
+
+---
+
+### 9. Stretch Goals (Optional Enhancements)
+
+1. **Interactive Dashboard**: Plotly/Dash for exploring rules
+2. **Rule Recommendation Engine**: Given 3 items, predict 2 items to recommend
+3. **Temporal Analysis**: How rules change over time (if timestamp data available)
+4. **Category-Level Analysis**: Rules at product category level
+5. **Negative Rules**: Find items that are rarely bought together
+6. **Comparison Analysis**: Compare rules across different customer segments
+
+---
+
+### 10. Constraints and Limitations
+
+**Data Constraints**:
+- Binary encoded data only (no quantities)
+- Single basket per transaction (no multi-visit patterns)
+- No customer demographics (anonymous transactions)
+- No temporal information (static snapshot)
+
+**Computational Constraints**:
+- Apriori can be slow for very low support thresholds
+- Memory intensive for large itemsets
+- 3→2 pattern may be rare (need sufficient data)
+
+**Interpretation Constraints**:
+- Correlation ≠ Causation
+- Rules show patterns, not reasons
+- Context needed for business application
+- May include spurious correlations
+
+---
+
+### 11. References
+
+1. **Original Repository**: [satishrath185/Market-Basket-Analysis](https://github.com/satishrath185/Market-Basket-Analysis)
+2. **Apriori Algorithm**: Agrawal, R., et al. (1993). "Mining association rules between sets of items in large databases"
+3. **Educational Materials**: Dr. Yoram Segal - Lesson 10: Association Rules Mining
+4. **Library Documentation**: [mlxtend.frequent_patterns](http://rasbt.github.io/mlxtend/user_guide/frequent_patterns/apriori/)
+
+---
+
+### 12. Project Timeline
+
+**Estimated Development Time**: 8-10 hours
+
+- **Phase 1** (2 hours): Data loading and preprocessing
+- **Phase 2** (2 hours): Apriori implementation and rule generation
+- **Phase 3** (2 hours): Filtering and metrics calculation
+- **Phase 4** (2 hours): Visualization creation
+- **Phase 5** (1 hour): README auto-generation
+- **Phase 6** (1 hour): Testing and validation
+
+---
+
+**Document Version**: 1.0  
+**Last Updated**: October 16, 2025  
+**Author**: Based on requirements for Lesson 10 - Association Rules Mining

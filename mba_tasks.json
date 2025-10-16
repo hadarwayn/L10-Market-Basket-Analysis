@@ -1,0 +1,1063 @@
+{
+  "project": "Market Basket Analysis - Association Rules Mining (3→2)",
+  "version": "1.0",
+  "based_on": "https://github.com/satishrath185/Market-Basket-Analysis",
+  "objective": "Find association rules where 3 items predict 2 items with Lift > 1.2",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Project Setup and Data Acquisition",
+      "priority": "CRITICAL",
+      "status": "pending",
+      "dependencies": [],
+      "estimated_time": "30 minutes",
+      "subtasks": [
+        {
+          "id": "TASK-001.1",
+          "description": "Create project directory structure",
+          "commands": [
+            "mkdir -p market-basket-analysis/{data,src,results}",
+            "cd market-basket-analysis"
+          ],
+          "deliverables": [
+            "Folder structure matching PRD architecture"
+          ]
+        },
+        {
+          "id": "TASK-001.2",
+          "description": "Download grocery_dataset.txt from GitHub repository",
+          "source": "https://github.com/satishrath185/Market-Basket-Analysis/blob/master/grocery_dataset.txt",
+          "instructions": [
+            "Download raw file from GitHub",
+            "Place in data/ directory",
+            "Verify file integrity (check row count and columns)"
+          ],
+          "expected_format": "CSV-like text file with binary values (0/1)"
+        },
+        {
+          "id": "TASK-001.3",
+          "description": "Create requirements.txt",
+          "dependencies_list": [
+            "pandas>=1.3.0",
+            "numpy>=1.21.0",
+            "matplotlib>=3.4.0",
+            "seaborn>=0.11.0",
+            "mlxtend>=0.19.0",
+            "networkx>=2.6.0"
+          ],
+          "deliverable": "requirements.txt file"
+        },
+        {
+          "id": "TASK-001.4",
+          "description": "Install dependencies",
+          "commands": [
+            "pip install -r requirements.txt"
+          ],
+          "verification": "python -c \"import pandas, numpy, mlxtend; print('All packages installed')\""
+        }
+      ],
+      "acceptance_criteria": [
+        "Directory structure created",
+        "Dataset downloaded and accessible",
+        "All dependencies installed successfully"
+      ]
+    },
+    {
+      "id": "TASK-002",
+      "title": "Data Loader Module",
+      "priority": "HIGH",
+      "status": "pending",
+      "dependencies": ["TASK-001"],
+      "estimated_time": "1.5 hours",
+      "file": "src/data_loader.py",
+      "subtasks": [
+        {
+          "id": "TASK-002.1",
+          "description": "Implement load_grocery_data() function",
+          "requirements": [
+            "Read grocery_dataset.txt into Pandas DataFrame",
+            "Handle different delimiters (comma, space, tab)",
+            "Set appropriate column names",
+            "Validate binary encoding (only 0s and 1s)",
+            "Return DataFrame with transaction index"
+          ],
+          "error_handling": [
+            "FileNotFoundError with helpful message",
+            "ValueError for non-binary data",
+            "Empty file handling"
+          ],
+          "return_type": "pandas.DataFrame"
+        },
+        {
+          "id": "TASK-002.2",
+          "description": "Implement get_data_statistics() function",
+          "metrics_to_calculate": [
+            "Total transactions (rows)",
+            "Total unique items (columns)",
+            "Sparsity (percentage of zeros)",
+            "Most frequent items (top 10)",
+            "Least frequent items (bottom 10)",
+            "Average items per transaction",
+            "Transaction length distribution"
+          ],
+          "return_type": "dict with all statistics"
+        },
+        {
+          "id": "TASK-002.3",
+          "description": "Implement validate_data() function",
+          "validation_checks": [
+            "All values are 0 or 1 (binary)",
+            "No NaN or null values",
+            "At least 100 transactions",
+            "At least 10 unique items",
+            "Column names are valid strings"
+          ],
+          "raises": "ValidationError if any check fails"
+        },
+        {
+          "id": "TASK-002.4",
+          "description": "Implement print_data_summary() function",
+          "display_requirements": [
+            "Print formatted statistics table",
+            "Show sample transactions (first 5)",
+            "Display column names",
+            "Show data shape"
+          ]
+        }
+      ],
+      "acceptance_criteria": [
+        "Function loads data without errors",
+        "All statistics calculated correctly",
+        "Validation catches data quality issues",
+        "Clear console output with data summary"
+      ]
+    },
+    {
+      "id": "TASK-003",
+      "title": "Apriori Miner Module",
+      "priority": "HIGH",
+      "status": "pending",
+      "dependencies": ["TASK-002"],
+      "estimated_time": "2 hours",
+      "file": "src/apriori_miner.py",
+      "subtasks": [
+        {
+          "id": "TASK-003.1",
+          "description": "Implement find_frequent_itemsets() function",
+          "requirements": [
+            "Use mlxtend.frequent_patterns.apriori",
+            "Accept min_support parameter (default: 0.01)",
+            "Convert DataFrame to proper format for apriori",
+            "Return frequent itemsets DataFrame"
+          ],
+          "parameters": {
+            "df": "pandas.DataFrame - binary encoded data",
+            "min_support": "float - minimum support threshold",
+            "use_colnames": "bool - use column names in output"
+          },
+          "return_columns": ["support", "itemsets"]
+        },
+        {
+          "id": "TASK-003.2",
+          "description": "Implement generate_association_rules() function",
+          "requirements": [
+            "Use mlxtend.frequent_patterns.association_rules",
+            "Calculate all metrics: support, confidence, lift, conviction",
+            "Accept metric and threshold parameters",
+            "Return rules DataFrame"
+          ],
+          "metrics": ["support", "confidence", "lift", "leverage", "conviction"],
+          "parameters": {
+            "frequent_itemsets": "DataFrame from apriori",
+            "metric": "str - metric to use for filtering",
+            "min_threshold": "float - minimum metric value"
+          }
+        },
+        {
+          "id": "TASK-003.3",
+          "description": "Implement calculate_additional_metrics() function",
+          "additional_metrics": [
+            "antecedent_len: number of items in antecedents",
+            "consequent_len: number of items in consequents",
+            "rule_support: support of full rule",
+            "antecedent_support: support of antecedents only",
+            "consequent_support: support of consequents only"
+          ],
+          "requirements": [
+            "Add new columns to rules DataFrame",
+            "Ensure accurate calculations",
+            "Handle edge cases (empty sets)"
+          ]
+        },
+        {
+          "id": "TASK-003.4",
+          "description": "Implement run_apriori_analysis() wrapper function",
+          "workflow": [
+            "1. Find frequent itemsets",
+            "2. Generate association rules",
+            "3. Calculate additional metrics",
+            "4. Return complete rules DataFrame"
+          ],
+          "parameters": {
+            "df": "Input DataFrame",
+            "min_support": "float (default: 0.01)",
+            "min_confidence": "float (default: 0.3)",
+            "min_lift": "float (default: 1.0)"
+          },
+          "return_type": "pandas.DataFrame with all rules and metrics"
+        }
+      ],
+      "acceptance_criteria": [
+        "Apriori algorithm runs successfully",
+        "Association rules generated correctly",
+        "All metrics calculated accurately",
+        "Results match mlxtend expected output format"
+      ]
+    },
+    {
+      "id": "TASK-004",
+      "title": "Rules Filter Module",
+      "priority": "CRITICAL",
+      "status": "pending",
+      "dependencies": ["TASK-003"],
+      "estimated_time": "1.5 hours",
+      "file": "src/rules_filter.py",
+      "subtasks": [
+        {
+          "id": "TASK-004.1",
+          "description": "Implement filter_by_itemset_length() function",
+          "requirements": [
+            "Filter rules where antecedent_len == 3",
+            "Filter rules where consequent_len == 2",
+            "Return filtered DataFrame",
+            "Log number of rules before and after filtering"
+          ],
+          "parameters": {
+            "rules_df": "DataFrame with association rules",
+            "antecedent_len": "int (default: 3)",
+            "consequent_len": "int (default: 2)"
+          },
+          "validation": "Raise error if no rules match criteria"
+        },
+        {
+          "id": "TASK-004.2",
+          "description": "Implement filter_by_lift() function",
+          "requirements": [
+            "Filter rules where lift > threshold",
+            "Default threshold: 1.2",
+            "Sort by lift (descending)",
+            "Return filtered and sorted DataFrame"
+          ],
+          "parameters": {
+            "rules_df": "DataFrame with rules",
+            "min_lift": "float (default: 1.2)"
+          }
+        },
+        {
+          "id": "TASK-004.3",
+          "description": "Implement filter_by_multiple_criteria() function",
+          "criteria_options": {
+            "min_support": "Minimum support threshold",
+            "min_confidence": "Minimum confidence threshold",
+            "min_lift": "Minimum lift threshold",
+            "min_conviction": "Minimum conviction threshold"
+          },
+          "requirements": [
+            "Apply multiple filters simultaneously",
+            "Use boolean indexing",
+            "Return filtered DataFrame",
+            "Log filtering statistics"
+          ]
+        },
+        {
+          "id": "TASK-004.4",
+          "description": "Implement sort_rules() function",
+          "sorting_options": [
+            "Primary: lift (descending)",
+            "Secondary: confidence (descending)",
+            "Tertiary: support (descending)"
+          ],
+          "parameters": {
+            "rules_df": "DataFrame to sort",
+            "primary_key": "str (default: 'lift')",
+            "ascending": "bool (default: False)"
+          }
+        },
+        {
+          "id": "TASK-004.5",
+          "description": "Implement get_top_n_rules() function",
+          "requirements": [
+            "Return top N rules by specified metric",
+            "Default: top 20 by lift",
+            "Include option for bottom N (worst rules)",
+            "Format output for display"
+          ],
+          "parameters": {
+            "rules_df": "DataFrame with rules",
+            "n": "int (default: 20)",
+            "metric": "str (default: 'lift')",
+            "ascending": "bool (default: False)"
+          }
+        },
+        {
+          "id": "TASK-004.6",
+          "description": "Implement main filter pipeline function",
+          "name": "apply_filtering_pipeline()",
+          "pipeline_steps": [
+            "1. Filter by itemset length (3→2)",
+            "2. Filter by lift > 1.2",
+            "3. Sort by lift descending",
+            "4. Log filtering statistics at each step"
+          ],
+          "return_type": {
+            "all_filtered_rules": "DataFrame with all 3→2 rules",
+            "high_lift_rules": "DataFrame with lift > 1.2",
+            "top_20_rules": "DataFrame with top 20 rules",
+            "statistics": "dict with filtering stats"
+          }
+        }
+      ],
+      "acceptance_criteria": [
+        "Filtering correctly identifies 3→2 rules",
+        "Lift threshold applied accurately",
+        "Sorting works correctly",
+        "At least 20 rules with lift > 1.2 found",
+        "No data loss during filtering"
+      ]
+    },
+    {
+      "id": "TASK-005",
+      "title": "Visualizer Module",
+      "priority": "HIGH",
+      "status": "pending",
+      "dependencies": ["TASK-004"],
+      "estimated_time": "2.5 hours",
+      "file": "src/visualizer.py",
+      "subtasks": [
+        {
+          "id": "TASK-005.1",
+          "description": "Implement plot_support_confidence_scatter() function",
+          "requirements": [
+            "X-axis: Support",
+            "Y-axis: Confidence",
+            "Color: Lift (color gradient)",
+            "Size: Proportional to lift",
+            "Highlight lift > 1.2 with different marker",
+            "Add colorbar legend",
+            "Title, axis labels, grid"
+          ],
+          "save_path": "results/support_confidence_scatter.png",
+          "dpi": 300
+        },
+        {
+          "id": "TASK-005.2",
+          "description": "Implement plot_lift_distribution() function",
+          "requirements": [
+            "Histogram of lift values",
+            "Vertical line at lift = 1.2 (threshold)",
+            "Vertical line at lift = 1.0 (independence)",
+            "Show mean, median, mode",
+            "Add statistical annotations",
+            "Appropriate bins (20-30)"
+          ],
+          "save_path": "results/lift_distribution.png",
+          "dpi": 300
+        },
+        {
+          "id": "TASK-005.3",
+          "description": "Implement plot_top_rules_bar() function",
+          "requirements": [
+            "Horizontal bar chart",
+            "Top 15 rules by lift",
+            "Y-axis: Rule description (antecedents → consequents)",
+            "X-axis: Lift value",
+            "Annotate bars with confidence percentage",
+            "Color bars by confidence level",
+            "Sort descending"
+          ],
+          "save_path": "results/top_rules_lift.png",
+          "dpi": 300
+        },
+        {
+          "id": "TASK-005.4",
+          "description": "Implement plot_association_heatmap() function",
+          "requirements": [
+            "Top 20 rules only (for readability)",
+            "Rows: Antecedents (comma-separated)",
+            "Columns: Consequents (comma-separated)",
+            "Cell values: Lift",
+            "Color intensity: Lift strength",
+            "Annotate cells with lift values",
+            "Use seaborn heatmap"
+          ],
+          "save_path": "results/association_heatmap.png",
+          "dpi": 300
+        },
+        {
+          "id": "TASK-005.5",
+          "description": "Implement plot_network_graph() function (optional)",
+          "requirements": [
+            "Use networkx for graph structure",
+            "Nodes: Individual items",
+            "Edges: Association rules",
+            "Edge thickness: Proportional to lift",
+            "Edge color: Confidence (gradient)",
+            "Node size: Proportional to item frequency",
+            "Layout: Spring or circular",
+            "Include only top 30 rules for clarity"
+          ],
+          "save_path": "results/association_network.png",
+          "dpi": 300,
+          "optional": true
+        },
+        {
+          "id": "TASK-005.6",
+          "description": "Implement create_all_visualizations() wrapper function",
+          "workflow": [
+            "1. Call all plotting functions",
+            "2. Save all plots to results/ directory",
+            "3. Return dict with file paths",
+            "4. Handle errors gracefully (continue if one plot fails)",
+            "5. Log success/failure for each plot"
+          ],
+          "parameters": {
+            "rules_df": "DataFrame with filtered rules",
+            "output_dir": "str (default: 'results/')",
+            "dpi": "int (default: 300)"
+          },
+          "return_type": "dict mapping plot_name to file_path"
+        },
+        {
+          "id": "TASK-005.7",
+          "description": "Implement format_rule_string() helper function",
+          "purpose": "Convert frozenset rules to readable strings",
+          "requirements": [
+            "Format: '{item1, item2, item3} → {item4, item5}'",
+            "Handle long item names (truncate if needed)",
+            "Sort items alphabetically within sets",
+            "Return formatted string"
+          ],
+          "example": "frozenset({'milk', 'bread', 'butter'}) → 'bread, butter, milk'"
+        }
+      ],
+      "acceptance_criteria": [
+        "All 5 plots generated successfully",
+        "High resolution (300 DPI) for publication quality",
+        "Proper labels, titles, and legends",
+        "Color schemes are intuitive and accessible",
+        "Files saved to results/ directory",
+        "No plotting errors or warnings"
+      ]
+    },
+    {
+      "id": "TASK-006",
+      "title": "README Generator Module",
+      "priority": "HIGH",
+      "status": "pending",
+      "dependencies": ["TASK-005"],
+      "estimated_time": "2 hours",
+      "file": "src/readme_generator.py",
+      "subtasks": [
+        {
+          "id": "TASK-006.1",
+          "description": "Implement generate_header_section() function",
+          "content": [
+            "Project title with emoji",
+            "Brief description (2-3 sentences)",
+            "Badges (Python version, license, status)",
+            "Table of contents with anchor links"
+          ],
+          "return_type": "str (markdown formatted)"
+        },
+        {
+          "id": "TASK-006.2",
+          "description": "Implement generate_theory_section() function",
+          "subsections": [
+            "What are Association Rules?",
+            "Key Metrics Explained (Support, Confidence, Lift, Conviction)",
+            "Apriori Algorithm Overview",
+            "Mathematical Formulas (formatted in LaTeX/markdown)"
+          ],
+          "requirements": [
+            "Clear explanations for non-technical readers",
+            "Include formulas with proper formatting",
+            "Add examples for each metric"
+          ]
+        },
+        {
+          "id": "TASK-006.3",
+          "description": "Implement generate_dataset_section() function",
+          "content": [
+            "Dataset source and description",
+            "Statistics from get_data_statistics()",
+            "Sample transactions (formatted table)",
+            "Data structure explanation"
+          ],
+          "parameters": {
+            "data_stats": "dict from data_loader.get_data_statistics()"
+          }
+        },
+        {
+          "id": "TASK-006.4",
+          "description": "Implement generate_methodology_section() function",
+          "content": [
+            "Analysis workflow diagram (text-based)",
+            "Parameter settings used",
+            "Filtering criteria (3→2, lift>1.2)",
+            "Tools and libraries used"
+          ]
+        },
+        {
+          "id": "TASK-006.5",
+          "description": "Implement generate_results_section() function",
+          "subsections": [
+            "Summary Statistics",
+            "Top 10 Rules Table (formatted with pandas.to_markdown())",
+            "All Visualizations (embedded images)",
+            "Key Findings and Insights"
+          ],
+          "parameters": {
+            "top_rules_df": "DataFrame with top 10 rules",
+            "all_rules_df": "DataFrame with all filtered rules",
+            "image_paths": "dict of image file paths",
+            "statistics": "dict with filtering statistics"
+          },
+          "image_embedding": "Use relative paths: ![Alt text](results/image_name.png)"
+        },
+        {
+          "id": "TASK-006.6",
+          "description": "Implement generate_interpretation_section() function",
+          "content": [
+            "How to read the rules",
+            "Lift interpretation guide",
+            "Confidence interpretation guide",
+            "Practical examples with real rules from dataset"
+          ]
+        },
+        {
+          "id": "TASK-006.7",
+          "description": "Implement generate_business_recommendations() function",
+          "requirements": [
+            "Analyze top 5-10 rules",
+            "Generate actionable recommendations",
+            "Categories: Product Placement, Cross-Selling, Bundling, Marketing",
+            "Format as bulleted list with explanations"
+          ],
+          "parameters": {
+            "top_rules_df": "Top rules DataFrame"
+          }
+        },
+        {
+          "id": "TASK-006.8",
+          "description": "Implement generate_installation_section() function",
+          "content": [
+            "Prerequisites (Python version)",
+            "Step-by-step installation commands",
+            "Dependency installation",
+            "Verification commands"
+          ]
+        },
+        {
+          "id": "TASK-006.9",
+          "description": "Implement generate_usage_section() function",
+          "content": [
+            "How to run the analysis",
+            "Command line arguments (if applicable)",
+            "Expected output description",
+            "Troubleshooting tips"
+          ]
+        },
+        {
+          "id": "TASK-006.10",
+          "description": "Implement generate_references_section() function",
+          "content": [
+            "Link to original GitHub repository",
+            "Academic papers on Apriori",
+            "mlxtend documentation",
+            "Dr. Yoram Segal's lecture materials"
+          ]
+        },
+        {
+          "id": "TASK-006.11",
+          "description": "Implement create_readme() main function",
+          "workflow": [
+            "1. Generate all sections",
+            "2. Combine into single markdown string",
+            "3. Add timestamp and metadata",
+            "4. Write to README.md",
+            "5. Validate markdown formatting"
+          ],
+          "parameters": {
+            "data_stats": "dict",
+            "top_rules_df": "DataFrame",
+            "all_rules_df": "DataFrame",
+            "image_paths": "dict",
+            "filtering_stats": "dict"
+          },
+          "output_file": "README.md"
+        }
+      ],
+      "acceptance_criteria": [
+        "README.md generated successfully",
+        "All sections present and well-formatted",
+        "Images embedded and display correctly",
+        "Tables formatted properly with to_markdown()",
+        "No broken links or references",
+        "Professional appearance and readability",
+        "Timestamp included"
+      ]
+    },
+    {
+      "id": "TASK-007",
+      "title": "Main Orchestration Script",
+      "priority": "CRITICAL",
+      "status": "pending",
+      "dependencies": ["TASK-002", "TASK-003", "TASK-004", "TASK-005", "TASK-006"],
+      "estimated_time": "1 hour",
+      "file": "main.py",
+      "subtasks": [
+        {
+          "id": "TASK-007.1",
+          "description": "Implement main() workflow function",
+          "workflow_steps": [
+            "1. Print welcome banner",
+            "2. Load data (data_loader)",
+            "3. Validate data",
+            "4. Print data statistics",
+            "5. Run Apriori analysis (apriori_miner)",
+            "6. Apply filtering pipeline (rules_filter)",
+            "7. Generate all visualizations (visualizer)",
+            "8. Export results to CSV files",
+            "9. Generate README.md (readme_generator)",
+            "10. Print completion summary"
+          ],
+          "error_handling": [
+            "Wrap each step in try-except",
+            "Log errors with traceback",
+            "Continue to next step if non-critical error",
+            "Exit gracefully on critical errors"
+          ]
+        },
+        {
+          "id": "TASK-007.2",
+          "description": "Implement parse_arguments() function (optional)",
+          "command_line_args": [
+            "--data-path: Path to grocery dataset",
+            "--min-support: Minimum support threshold",
+            "--min-confidence: Minimum confidence threshold",
+            "--min-lift: Minimum lift threshold",
+            "--output-dir: Output directory for results",
+            "--no-viz: Skip visualization generation",
+            "--no-readme: Skip README generation"
+          ],
+          "library": "argparse"
+        },
+        {
+          "id": "TASK-007.3",
+          "description": "Implement logging setup",
+          "requirements": [
+            "Configure logging to file and console",
+            "Log level: INFO by default",
+            "Log file: market_basket_analysis.log",
+            "Include timestamps",
+            "Log all major operations and their duration"
+          ]
+        },
+        {
+          "id": "TASK-007.4",
+          "description": "Implement export_results() function",
+          "exports": [
+            "results/rules_all.csv - All rules (3→2)",
+            "results/rules_lift_gt_1.2.csv - High lift rules",
+            "results/rules_top_20.csv - Top 20 rules",
+            "results/analysis_summary.json - Statistics as JSON"
+          ],
+          "requirements": [
+            "Convert frozensets to readable strings in CSV",
+            "Include all metric columns",
+            "Sort appropriately before export",
+            "Add export timestamp"
+          ]
+        },
+        {
+          "id": "TASK-007.5",
+          "description": "Implement print_summary_report() function",
+          "console_output": [
+            "Total transactions analyzed",
+            "Total association rules found",
+            "Rules matching 3→2 pattern",
+            "Rules with lift > 1.2",
+            "Top 5 rules by lift (formatted table)",
+            "Files generated (list with paths)",
+            "Execution time"
+          ],
+          "formatting": "Use rich formatting (colors, tables) if available, plain text otherwise"
+        },
+        {
+          "id": "TASK-007.6",
+          "description": "Add if __name__ == '__main__' block",
+          "content": [
+            "Call main() function",
+            "Handle KeyboardInterrupt gracefully",
+            "Exit with appropriate status code"
+          ]
+        }
+      ],
+      "acceptance_criteria": [
+        "Complete workflow executes without errors",
+        "All steps logged properly",
+        "Results exported to correct locations",
+        "README.md generated with all content",
+        "Console output is clear and informative",
+        "Execution completes in < 5 minutes"
+      ]
+    },
+    {
+      "id": "TASK-008",
+      "title": "Testing and Validation",
+      "priority": "MEDIUM",
+      "status": "pending",
+      "dependencies": ["TASK-007"],
+      "estimated_time": "1.5 hours",
+      "subtasks": [
+        {
+          "id": "TASK-008.1",
+          "description": "Test data loading with actual grocery_dataset.txt",
+          "validation_checks": [
+            "File loads without errors",
+            "Binary encoding validated",
+            "Statistics calculated correctly",
+            "No NaN values present"
+          ]
+        },
+        {
+          "id": "TASK-008.2",
+          "description": "Test Apriori with different support thresholds",
+          "test_cases": [
+            {
+              "min_support": 0.001,
+              "expected": "Many frequent itemsets"
+            },
+            {
+              "min_support": 0.01,
+              "expected": "Moderate number of itemsets"
+            },
+            {
+              "min_support": 0.05,
+              "expected": "Few frequent itemsets"
+            }
+          ]
+        },
+        {
+          "id": "TASK-008.3",
+          "description": "Validate filtering logic",
+          "checks": [
+            "3→2 filter works correctly",
+            "Lift > 1.2 filter accurate",
+            "No rules lost unintentionally",
+            "Sorting works as expected"
+          ]
+        },
+        {
+          "id": "TASK-008.4",
+          "description": "Verify metric calculations",
+          "validation_method": [
+            "Manually calculate support for 3 sample rules",
+            "Manually calculate confidence for 3 sample rules",
+            "Manually calculate lift for 3 sample rules",
+            "Compare with code output",
+            "Difference should be < 0.0001"
+          ]
+        },
+        {
+          "id": "TASK-008.5",
+          "description": "Test visualization generation",
+          "checks": [
+            "All 5 plots created",
+            "Files exist in results/",
+            "Images are not empty (file size > 10KB)",
+            "Images are valid PNG format",
+            "No matplotlib warnings"
+          ]
+        },
+        {
+          "id": "TASK-008.6",
+          "description": "Validate README.md content",
+          "checks": [
+            "File exists",
+            "All sections present",
+            "Images embedded correctly (test with GitHub markdown preview)",
+            "Tables formatted properly",
+            "No markdown syntax errors",
+            "Links are not broken"
+          ]
+        },
+        {
+          "id": "TASK-008.7",
+          "description": "Test CSV exports",
+          "checks": [
+            "All CSV files created",
+            "Frozensets converted to readable strings",
+            "All columns present",
+            "No data corruption",
+            "Files can be re-imported to pandas"
+          ]
+        },
+        {
+          "id": "TASK-008.8",
+          "description": "End-to-end integration test",
+          "procedure": [
+            "1. Delete all results/",
+            "2. Run python main.py",
+            "3. Verify all outputs created",
+            "4. Check execution time < 5 minutes",
+            "5. Review README for completeness"
+          ]
+        }
+      ],
+      "acceptance_criteria": [
+        "All test cases pass",
+        "No errors or warnings during execution",
+        "Output files match specifications",
+        "Results are logically consistent",
+        "README displays correctly on GitHub"
+      ]
+    },
+    {
+      "id": "TASK-009",
+      "title": "Documentation and Code Quality",
+      "priority": "MEDIUM",
+      "status": "pending",
+      "dependencies": ["TASK-008"],
+      "estimated_time": "1 hour",
+      "subtasks": [
+        {
+          "id": "TASK-009.1",
+          "description": "Add comprehensive docstrings",
+          "requirements": [
+            "Every function has docstring",
+            "Follow NumPy or Google docstring style",
+            "Include: description, parameters, returns, raises, examples",
+            "Type hints for all parameters"
+          ]
+        },
+        {
+          "id": "TASK-009.2",
+          "description": "Add inline comments for complex logic",
+          "focus_areas": [
+            "Apriori algorithm steps",
+            "Filtering logic",
+            "Metric calculations",
+            "Data transformations"
+          ]
+        },
+        {
+          "id": "TASK-009.3",
+          "description": "Code formatting with PEP 8",
+          "tools": [
+            "Use black for auto-formatting",
+            "Use flake8 for linting",
+            "Fix all warnings"
+          ],
+          "commands": [
+            "black src/ main.py",
+            "flake8 src/ main.py --max-line-length=100"
+          ]
+        },
+        {
+          "id": "TASK-009.4",
+          "description": "Create module-level documentation",
+          "requirements": [
+            "Each .py file has module docstring",
+            "Describe module purpose and main functions",
+            "Include usage examples where appropriate"
+          ]
+        },
+        {
+          "id": "TASK-009.5",
+          "description": "Update requirements.txt with exact versions",
+          "format": "package==version (e.g., pandas==1.3.5)"
+        }
+      ],
+      "acceptance_criteria": [
+        "All functions documented",
+        "Code passes PEP 8 checks",
+        "No linting warnings",
+        "Clear and readable code structure"
+      ]
+    },
+    {
+      "id": "TASK-010",
+      "title": "Final Integration and Delivery",
+      "priority": "CRITICAL",
+      "status": "pending",
+      "dependencies": ["TASK-009"],
+      "estimated_time": "1 hour",
+      "subtasks": [
+        {
+          "id": "TASK-010.1",
+          "description": "Run complete analysis and verify results",
+          "checklist": [
+            "Execute python main.py",
+            "Verify at least 50 rules with 3→2 pattern found",
+            "Verify at least 20 rules with lift > 1.2",
+            "Check all visualizations generated",
+            "Review README.md completeness"
+          ]
+        },
+        {
+          "id": "TASK-010.2",
+          "description": "Analyze top rules for business insights",
+          "tasks": [
+            "Review top 10 rules",
+            "Verify they make logical sense (e.g., related grocery items)",
+            "Document any surprising or interesting patterns",
+            "Add interpretations to README if needed"
+          ]
+        },
+        {
+          "id": "TASK-010.3",
+          "description": "Create project summary document",
+          "content": [
+            "Project objective achieved?",
+            "Key findings (top 5 rules)",
+            "Challenges encountered",
+            "Potential improvements",
+            "Execution metrics (time, memory)"
+          ],
+          "file": "PROJECT_SUMMARY.md"
+        },
+        {
+          "id": "TASK-010.4",
+          "description": "Verify all deliverables present",
+          "checklist": [
+            "✓ src/data_loader.py",
+            "✓ src/apriori_miner.py",
+            "✓ src/rules_filter.py",
+            "✓ src/visualizer.py",
+            "✓ src/readme_generator.py",
+            "✓ main.py",
+            "✓ requirements.txt",
+            "✓ README.md (with embedded images)",
+            "✓ PRD.md",
+            "✓ Tasks.json",
+            "✓ results/rules_all.csv",
+            "✓ results/rules_lift_gt_1.2.csv",
+            "✓ results/rules_top_20.csv",
+            "✓ results/support_confidence_scatter.png",
+            "✓ results/lift_distribution.png",
+            "✓ results/top_rules_lift.png",
+            "✓ results/association_heatmap.png",
+            "✓ results/association_network.png (optional)",
+            "✓ data/grocery_dataset.txt"
+          ]
+        },
+        {
+          "id": "TASK-010.5",
+          "description": "Final cleanup",
+          "tasks": [
+            "Remove debug print statements",
+            "Delete temporary files",
+            "Verify .gitignore excludes unnecessary files",
+            "Check file permissions",
+            "Test fresh installation in clean environment"
+          ]
+        },
+        {
+          "id": "TASK-010.6",
+          "description": "Create usage video/GIF (optional)",
+          "content": [
+            "Screen recording of running the analysis",
+            "Show command execution",
+            "Display key outputs",
+            "Show README with embedded images"
+          ],
+          "optional": true
+        }
+      ],
+      "acceptance_criteria": [
+        "All deliverables present and correct",
+        "Analysis produces meaningful results",
+        "README.md displays perfectly on GitHub",
+        "Project can be run by someone else without issues",
+        "Clean, professional, ready for submission"
+      ]
+    }
+  ],
+  "estimated_timeline": {
+    "TASK-001": "30 minutes",
+    "TASK-002": "1.5 hours",
+    "TASK-003": "2 hours",
+    "TASK-004": "1.5 hours",
+    "TASK-005": "2.5 hours",
+    "TASK-006": "2 hours",
+    "TASK-007": "1 hour",
+    "TASK-008": "1.5 hours",
+    "TASK-009": "1 hour",
+    "TASK-010": "1 hour",
+    "total": "14.5 hours",
+    "with_buffer": "16-18 hours"
+  },
+  "critical_path": [
+    "TASK-001 → TASK-002 → TASK-003 → TASK-004 → TASK-005 → TASK-006 → TASK-007 → TASK-010"
+  ],
+  "key_milestones": {
+    "milestone_1": {
+      "name": "Data Pipeline Complete",
+      "tasks": ["TASK-001", "TASK-002"],
+      "deliverable": "Data successfully loaded and validated"
+    },
+    "milestone_2": {
+      "name": "Rules Discovered",
+      "tasks": ["TASK-003", "TASK-004"],
+      "deliverable": "3→2 rules with lift > 1.2 identified"
+    },
+    "milestone_3": {
+      "name": "Visualizations Complete",
+      "tasks": ["TASK-005"],
+      "deliverable": "All 5 plots generated"
+    },
+    "milestone_4": {
+      "name": "README Auto-Generated",
+      "tasks": ["TASK-006"],
+      "deliverable": "Complete README.md with embedded results"
+    },
+    "milestone_5": {
+      "name": "Project Delivery",
+      "tasks": ["TASK-007", "TASK-008", "TASK-009", "TASK-010"],
+      "deliverable": "Production-ready Market Basket Analysis tool"
+    }
+  },
+  "success_metrics": {
+    "rules_found": {
+      "target": "At least 50 rules with 3→2 pattern",
+      "stretch": "100+ rules"
+    },
+    "high_lift_rules": {
+      "target": "At least 20 rules with lift > 1.2",
+      "stretch": "50+ rules with lift > 1.5"
+    },
+    "execution_time": {
+      "target": "< 5 minutes on standard laptop",
+      "stretch": "< 2 minutes"
+    },
+    "code_quality": {
+      "target": "No linting errors, all functions documented",
+      "stretch": "100% test coverage"
+    },
+    "visualization_quality": {
+      "target": "All plots clear and publication-ready",
+      "stretch": "Interactive plots with Plotly"
+    }
+  },
+  "notes": [
+    "Dataset must be downloaded from GitHub repository before starting TASK-002",
+    "Apriori algorithm can be computationally expensive - adjust min_support if needed",
+    "3→2 pattern may be rare - be prepared to adjust filtering criteria",
+    "README generation should happen after all analysis to include actual results",
+    "Test incrementally after each task - don't wait until the end",
+    "Keep backups of intermediate results during development",
+    "Consider parallelization for Apriori if dataset is very large"
+  ]
+}
+          
